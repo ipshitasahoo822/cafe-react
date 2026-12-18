@@ -2,7 +2,7 @@ import { useState } from "react";
 import MenuItem from "./MenuItem.jsx";
 import { categories, menuItems } from "../data/menu.js";
 
-export default function Menu() {
+export default function Menu({ onAdd }) {
   const [active, setActive] = useState("all");
 
   const visible =
@@ -29,7 +29,7 @@ export default function Menu() {
         {/* key on the grid re-triggers the fade-in animation when the filter changes */}
         <div className="menu-grid" key={active}>
           {visible.map(item => (
-            <MenuItem key={item.id} item={item} />
+            <MenuItem key={item.id} item={item} onAdd={onAdd} />
           ))}
         </div>
       </div>

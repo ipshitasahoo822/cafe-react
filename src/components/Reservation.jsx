@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { apiRequest, localToday } from "../api.js";
 
-const initialForm = { name: "", phone: "", date: "", guests: "2" };
+const initialForm = { name: "", phone: "", date: "", guests: "2", website: "" };
 
+// Quick checks so people get instant feedback. The server validates everything again.
 function validate({ name, phone, date }) {
   const errors = {};
   if (name.trim().length < 2) errors.name = "Please enter your name.";
@@ -14,27 +16,41 @@ export default function Reservation() {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  // Don't allow past dates
-  const today = new Date().toISOString().split("T")[0];
+  // Don't allow past dates (uses the visitor's local date, not UTC)
+  const today = localToday();
 
   const handleChange = e => {
     const { name, value } = e.target;
     setForm(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = e => {
+  const handleSubmit = async e => {
     e.preventDefault();
     const found = validate(form);
     setErrors(found);
+    setMessage("");
+    setFailed(false);
+    if (Object.keys(found).length > 0) return;
 
-    if (Object.keys(found).length === 0) {
+    setSending(true);
+    const { ok, data } = await apiRequest("/api/reservations", {
+      method: "POST",
+      body: { ...form, name: form.name.trim(), phone: form.phone.trim() },
+    });
+    setSending(false);
+
+    if (ok) {
       setMessage(
-        `Thank you, ${form.name.trim()}! Your table is reserved for ${form.date}. We'll call you to confirm.`
+        `Thank you, ${form.name.trim()}! We've received your request for ${form.date}. We'll call you to confirm.`
       );
       setForm(initialForm);
     } else {
-      setMessage("");
+      if (data.errors) setErrors(data.errors);
+      setFailed(true);
+      setMessage(data.error || "Please fix the highlighted fields and try again.");
     }
   };
 
@@ -50,6 +66,18 @@ export default function Reservation() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
+          {/* Honeypot: hidden from people, bots tend to fill it in */}
+          <input
+            className="hp"
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            value={form.website}
+            onChange={handleChange}
+          />
+
           <label>
             Name
             <input
@@ -97,8 +125,10 @@ export default function Reservation() {
             </label>
           </div>
 
-          <button type="submit" className="btn">Reserve Now</button>
-          <p className="form-msg" role="status">{message}</p>
+          <button type="submit" className="btn" disabled={sending}>
+            {sending ? "Sending..." : "Reserve Now"}
+          </button>
+          <p className={`form-msg ${failed ? "failed" : ""}`} role="status">{message}</p>
         </form>
       </div>
     </section>
