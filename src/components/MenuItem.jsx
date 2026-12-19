@@ -1,38 +1,20 @@
-import { useState } from "react";
-import MenuItem from "./MenuItem.jsx";
-import { categories, menuItems } from "../data/menu.js";
-
-export default function Menu({ onAdd }) {
-  const [active, setActive] = useState("all");
-
-  const visible =
-    active === "all" ? menuItems : menuItems.filter(item => item.category === active);
-
+export default function MenuItem({ item, onAdd }) {
   return (
-    <section className="section menu" id="menu">
-      <div className="container">
-        <p className="eyebrow center">Our menu</p>
-        <h2 className="center">Something for every craving</h2>
-
-        <div className="tabs">
-          {categories.map(cat => (
-            <button
-              key={cat.id}
-              className={`tab ${active === cat.id ? "active" : ""}`}
-              onClick={() => setActive(cat.id)}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        {/* key on the grid re-triggers the fade-in animation when the filter changes */}
-        <div className="menu-grid" key={active}>
-          {visible.map(item => (
-            <MenuItem key={item.id} item={item} onAdd={onAdd} />
-          ))}
-        </div>
+    <article className="menu-item">
+      <div className="menu-icon">{item.icon}</div>
+      <h3>{item.name}</h3>
+      <p>{item.desc}</p>
+      <div className="menu-item-foot">
+        <span className="price">₹{item.price}</span>
+        <button
+          type="button"
+          className="btn btn-small add-btn"
+          onClick={() => onAdd(item.id)}
+          aria-label={`Add ${item.name} to your order`}
+        >
+          + Add
+        </button>
       </div>
-    </section>
+    </article>
   );
 }
